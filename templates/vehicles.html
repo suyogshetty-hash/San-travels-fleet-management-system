@@ -1,0 +1,242 @@
+
+{% extends "base.html" %}
+
+{% block title %}Vehicles | SAN TRAVELS{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+
+<style>
+    .vehicle-page {
+        max-width: 1500px;
+        margin: 0 auto;
+        padding: 30px 38px 48px;
+    }
+
+    .vehicle-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .vehicle-search {
+        display: flex;
+        gap: 10px;
+        flex: 1;
+        max-width: 600px;
+    }
+
+    .vehicle-search input {
+        flex: 1;
+        min-width: 0;
+        padding: 12px 14px;
+        border: 1px solid #e3e7ef;
+        border-radius: 8px;
+        font: inherit;
+    }
+
+    .vehicle-search button {
+        border: 0;
+        border-radius: 8px;
+        padding: 0 18px;
+        background: #315ce8;
+        color: white;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .vehicle-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .vehicle-actions a {
+        color: #315ce8;
+        text-decoration: none;
+        font-weight: 700;
+    }
+
+    .vehicle-actions form {
+        display: inline;
+        margin: 0;
+    }
+
+    .vehicle-actions button {
+        border: 0;
+        background: transparent;
+        color: #c44b4b;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .vehicle-count {
+        color: #8a94a8;
+        font-size: 11px;
+        margin-top: 5px;
+    }
+
+    .alert {
+        padding: 12px 15px;
+        margin-bottom: 16px;
+        border-radius: 8px;
+        background: #e7f8f1;
+        color: #178560;
+    }
+
+    @media (max-width: 760px) {
+        .vehicle-page {
+            padding: 20px 14px 35px;
+        }
+
+        .vehicle-toolbar {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .vehicle-search {
+            max-width: none;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% set active_page = 'vehicles' %}
+{% include "_sidebar.html" %}
+
+<div class="main">
+
+    <header class="topbar">
+        <div>
+            <div class="eyebrow">SAN TRAVELS / MANAGEMENT</div>
+            <div class="top-title">Vehicle Management</div>
+        </div>
+
+        <div class="top-right">
+            <span class="live-dot"></span>
+            System Active
+        </div>
+    </header>
+
+    <main class="vehicle-page">
+
+        <section class="welcome-row">
+            <div>
+                <div class="eyebrow">FLEET DIRECTORY</div>
+                <h1>Vehicles</h1>
+                <p class="muted">Manage your registered fleet.</p>
+            </div>
+
+            <a href="{{ url_for('vehicles.add') }}" class="btn primary">
+                + Add Vehicle
+            </a>
+        </section>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <section class="panel">
+
+            <div class="vehicle-toolbar">
+                <form method="GET"
+                      action="{{ url_for('vehicles.index') }}"
+                      class="vehicle-search">
+
+                    <input
+                        type="text"
+                        name="search"
+                        placeholder="Search vehicle number..."
+                        value="{{ search }}"
+                    >
+
+                    <button type="submit">Search</button>
+                </form>
+            </div>
+
+            <div class="panel-head">
+                <div>
+                    <h3>Registered Vehicles</h3>
+                    <p class="vehicle-count">
+                        {{ vehicles|length }} vehicle(s) found
+                    </p>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>VEHICLE NUMBER</th>
+                            <th>TYPE</th>
+                            <th>MAKE / MODEL</th>
+                            <th>SEATS</th>
+                            <th>FUEL</th>
+                            <th>STATUS</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for vehicle in vehicles %}
+                        <tr>
+                            <td><b>{{ vehicle.vehicle_number }}</b></td>
+                            <td>{{ vehicle.vehicle_type }}</td>
+                            <td>{{ vehicle.make_model }}</td>
+                            <td>{{ vehicle.seating_capacity }}</td>
+                            <td>{{ vehicle.fuel_type }}</td>
+
+                            <td>
+                                <span class="pill {{ vehicle.status|lower|replace(' ', '-') }}">
+                                    {{ vehicle.status }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <div class="vehicle-actions">
+                                    <a href="{{ url_for('vehicles.edit', vehicle_id=vehicle.id) }}">
+                                        Edit
+                                    </a>
+
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for('vehicles.delete', vehicle_id=vehicle.id) }}"
+                                        onsubmit="return confirm('Delete this vehicle?');"
+                                    >
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="{{ csrf_token() }}"
+                                        >
+
+                                        <button type="submit">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="empty">
+                                No vehicles registered yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+{% endblock %}

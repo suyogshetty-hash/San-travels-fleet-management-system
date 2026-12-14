@@ -1,0 +1,75 @@
+
+{% extends "base.html" %}
+
+{% block title %}Authenticator Setup | SAN TRAVELS{% endblock %}
+
+{% block content %}
+
+<div class="auth-container">
+
+    <div class="auth-card">
+
+        <h1>SAN TRAVELS</h1>
+
+        <p>Fleet & Travel Operations Management</p>
+
+        <h2>Set Up Two-Factor Authentication</h2>
+
+        <p>
+            Scan the QR code below using Google Authenticator
+            on your mobile phone.
+        </p>
+
+        <div style="text-align: center; margin: 25px 0;">
+
+            <img
+                src="data:image/png;base64,{{ qr_code }}"
+                alt="SAN TRAVELS Authenticator QR Code"
+                style="width: 220px; max-width: 100%;"
+            >
+
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% for category, message in messages %}
+
+                <div class="alert">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+
+        {% endwith %}
+
+        <form method="POST">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <label>Six-Digit Verification Code</label>
+
+            <input
+                type="text"
+                name="code"
+                maxlength="6"
+                pattern="[0-9]{6}"
+                inputmode="numeric"
+                placeholder="Enter 6-digit code"
+                required
+            >
+
+            <button type="submit">
+                Confirm & Continue
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

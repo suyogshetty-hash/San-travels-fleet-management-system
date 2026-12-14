@@ -1,0 +1,95 @@
+
+{% extends "base.html" %}
+{% block title %}Expenses | SAN TRAVELS{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<style>
+.expense-page { padding:30px; }
+.expense-header { display:flex; justify-content:space-between; align-items:center; gap:15px; flex-wrap:wrap; margin-bottom:25px; }
+.expense-header h1 { font-size:26px; }
+.expense-header p { color:#64748b; margin-top:5px; }
+.expense-add { background:#2563eb; color:white; padding:11px 18px; border-radius:8px; text-decoration:none; font-weight:600; }
+.expense-search { display:flex; gap:10px; margin-bottom:20px; }
+.expense-search input { flex:1; min-width:0; padding:11px; border:1px solid #dbe1ea; border-radius:8px; }
+.expense-search button { background:#14213d; color:white; border:0; padding:10px 20px; border-radius:8px; cursor:pointer; }
+.expense-table-wrap { background:white; padding:18px; border-radius:12px; overflow-x:auto; }
+.expense-table { width:100%; min-width:800px; border-collapse:collapse; }
+.expense-table th,.expense-table td { padding:13px; border-bottom:1px solid #edf0f5; text-align:left; font-size:13px; }
+.expense-table th { background:#f8fafc; color:#64748b; }
+.expense-actions { display:flex; gap:12px; align-items:center; }
+.expense-actions a { color:#2563eb; text-decoration:none; font-weight:600; }
+.expense-actions button { background:none; border:0; color:#dc2626; cursor:pointer; font-weight:600; }
+.expense-message { padding:12px; border-radius:8px; margin-bottom:14px; background:#dcfce7; color:#166534; }
+.expense-message.error { background:#fee2e2; color:#991b1b; }
+.expense-empty { text-align:center !important; padding:30px !important; color:#64748b; }
+@media(max-width:760px) { .expense-page { padding:18px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set active_page = 'expenses' %}
+{% include "_sidebar.html" %}
+
+<main class="main">
+<div class="expense-page">
+
+    <div class="expense-header">
+        <div>
+            <h1>Expenses Management</h1>
+            <p>Record and manage vehicle and operational expenses.</p>
+        </div>
+        <a class="expense-add" href="{{ url_for('expenses.add_expense') }}">+ Add Expense</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="expense-message {{ 'error' if category == 'error' else '' }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form class="expense-search" method="GET">
+        <input type="text" name="search" value="{{ search }}"
+               placeholder="Search category, vendor or vehicle number...">
+        <button type="submit">Search</button>
+    </form>
+
+    <div class="expense-table-wrap">
+        <table class="expense-table">
+            <thead>
+                <tr>
+                    <th>Date</th><th>Vehicle</th><th>Category</th>
+                    <th>Vendor</th><th>Amount</th><th>Method</th><th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for expense in expenses %}
+                <tr>
+                    <td>{{ expense.expense_date.strftime('%d-%m-%Y') }}</td>
+                    <td>{{ expense.vehicle.vehicle_number if expense.vehicle else 'General' }}</td>
+                    <td>{{ expense.category }}</td>
+                    <td>{{ expense.vendor or '—' }}</td>
+                    <td>₹{{ "%.2f"|format(expense.amount) }}</td>
+                    <td>{{ expense.payment_method }}</td>
+                    <td>
+                        <div class="expense-actions">
+                            <a href="{{ url_for('expenses.edit_expense', expense_id=expense.id) }}">Edit</a>
+                            <form method="POST"
+                                  action="{{ url_for('expenses.delete_expense', expense_id=expense.id) }}"
+                                  onsubmit="return confirm('Delete this expense?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="expense-empty">No expenses recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+</main>
+{% endblock %}

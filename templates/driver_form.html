@@ -1,0 +1,207 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if driver else 'Add' }} Driver | SAN TRAVELS{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<style>
+    .driver-page {
+        padding: 28px 34px;
+        max-width: 1050px;
+    }
+
+    .driver-form {
+        max-width: 720px;
+        background: #fff;
+        border: 1px solid #e8ebf2;
+        border-radius: 14px;
+        padding: 28px;
+        margin-top: 24px;
+    }
+
+    .driver-form label {
+        display: block;
+        margin: 18px 0 7px;
+        color: #34415b;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .driver-form input,
+    .driver-form select,
+    .driver-form textarea {
+        width: 100%;
+        padding: 11px 13px;
+        border: 1px solid #dfe4ed;
+        border-radius: 8px;
+        background: #fff;
+        color: #17233e;
+        font: inherit;
+        outline: none;
+    }
+
+    .driver-form input:focus,
+    .driver-form select:focus,
+    .driver-form textarea:focus {
+        border-color: #4778df;
+        box-shadow: 0 0 0 3px rgba(71, 120, 223, 0.1);
+    }
+
+    .driver-form textarea {
+        resize: vertical;
+    }
+
+    .form-actions {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-top: 25px;
+    }
+
+    .driver-submit {
+        border: 0;
+        border-radius: 8px;
+        background: #315fca;
+        color: #fff;
+        padding: 12px 20px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .cancel-link {
+        color: #53617a;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .driver-alert {
+        margin-top: 18px;
+        padding: 12px 15px;
+        border-radius: 8px;
+        background: #fff1f0;
+        color: #a52d25;
+    }
+
+    @media (max-width: 760px) {
+        .driver-page {
+            padding: 20px 16px;
+        }
+
+        .driver-form {
+            padding: 20px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sidebar">
+    <div class="brand">
+        <div class="brand-mark">S</div>
+        <div>
+            SAN TRAVELS
+            <small>Fleet Management</small>
+        </div>
+    </div>
+
+    <div class="nav-label">MAIN MENU</div>
+    <nav>
+        <a class="nav-link" href="{{ url_for('auth.dashboard') }}">Dashboard</a>
+        <a class="nav-link" href="{{ url_for('vehicles.index') }}">Vehicles</a>
+        <a class="nav-link active" href="{{ url_for('drivers.list_drivers') }}">Drivers</a>
+        <a class="nav-link" href="{{ url_for('customers.list_customers') }}">Customers</a>
+        <a class="nav-link" href="#">Bookings</a>
+        <a class="nav-link" href="#">Tripsheets</a>
+        <a class="nav-link" href="#">Invoices</a>
+        <a class="nav-link" href="#">Payments</a>
+        <a class="nav-link" href="#">Reports</a>
+        <a class="nav-link" href="#">Settings</a>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <div class="user-chip">
+            <div class="avatar">A</div>
+            <div>Administrator</div>
+        </div>
+        <a class="logout" href="{{ url_for('auth.logout') }}"
+           onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+            Logout
+        </a>
+        <form id="logout-form" method="POST" action="{{ url_for('auth.logout') }}" hidden>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        </form>
+    </div>
+</div>
+
+<main class="main">
+    <header class="topbar">
+        <div>
+            <h2>{{ 'Edit Driver' if driver else 'Add New Driver' }}</h2>
+            <p>Manage driver information and vehicle assignments.</p>
+        </div>
+    </header>
+
+    <section class="driver-page">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="driver-alert">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="driver-form">
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <label>Driver Name *</label>
+                <input type="text" name="full_name"
+                       value="{{ driver.full_name if driver else '' }}" required>
+
+                <label>Phone Number *</label>
+                <input type="tel" name="phone_number"
+                       value="{{ driver.phone_number if driver else '' }}"
+                       pattern="[0-9+() -]{7,20}" required>
+
+                <label>Driving Licence Number *</label>
+                <input type="text" name="licence_number"
+                       value="{{ driver.licence_number if driver else '' }}" required>
+
+                <label>Licence Expiry Date</label>
+                <input type="date" name="licence_expiry"
+                       value="{{ driver.licence_expiry.isoformat() if driver and driver.licence_expiry else '' }}">
+
+                <label>Address</label>
+                <textarea name="address" rows="3">{{ driver.address if driver and driver.address else '' }}</textarea>
+
+                <label>Assign Vehicle</label>
+                <select name="vehicle_id">
+                    <option value="">Not Assigned</option>
+                    {% for vehicle in vehicles %}
+                    <option value="{{ vehicle.id }}"
+                        {% if driver and driver.vehicle_id == vehicle.id %}selected{% endif %}>
+                        {{ vehicle.vehicle_number }} - {{ vehicle.vehicle_type }}
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <label>Availability Status</label>
+                <select name="status">
+                    {% for status in ['Available', 'On Trip', 'Unavailable'] %}
+                    <option value="{{ status }}"
+                        {% if driver and driver.status == status %}selected{% elif not driver and status == 'Available' %}selected{% endif %}>
+                        {{ status }}
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <div class="form-actions">
+                    <button type="submit" class="driver-submit">
+                        {{ 'Update Driver' if driver else 'Save Driver' }}
+                    </button>
+                    <a class="cancel-link" href="{{ url_for('drivers.list_drivers') }}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,60 @@
+
+{% extends "base.html" %}
+{% block title %}Backups & Exports | SAN TRAVELS{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<style>
+.backup-page { padding:30px; }
+.backup-page h1 { font-size:26px; margin-bottom:7px; }
+.backup-subtitle { color:#64748b; margin-bottom:25px; }
+.backup-section { background:white; padding:23px; border-radius:12px; margin-bottom:22px; }
+.backup-section h2 { font-size:18px; margin-bottom:8px; }
+.backup-section p { color:#64748b; font-size:14px; margin-bottom:18px; }
+.backup-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.backup-link { display:block; padding:16px; border:1px solid #e2e8f0; border-radius:9px; color:#1e293b; text-decoration:none; font-weight:600; }
+.backup-link:hover { border-color:#2563eb; background:#f8fbff; }
+.backup-link small { display:block; color:#64748b; font-weight:400; margin-top:6px; }
+.backup-download { display:inline-block; padding:12px 19px; background:#2563eb; color:white; border-radius:8px; text-decoration:none; font-weight:600; }
+.backup-message { background:#fee2e2; color:#991b1b; padding:12px; border-radius:8px; margin-bottom:15px; }
+@media(max-width:800px) { .backup-page { padding:18px; } .backup-grid { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set active_page = 'backups' %}
+{% include "_sidebar.html" %}
+
+<main class="main">
+<div class="backup-page">
+    <h1>Backups & Exports</h1>
+    <p class="backup-subtitle">Download your records or create a copy of the SQLite database.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="backup-message">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <section class="backup-section">
+        <h2>Export Records</h2>
+        <p>Download individual records as CSV files. You can open these files in Microsoft Excel.</p>
+
+        <div class="backup-grid">
+            <a class="backup-link" href="{{ url_for('backups.export_csv', record_type='vehicles') }}">Vehicles <small>Download vehicle records</small></a>
+            <a class="backup-link" href="{{ url_for('backups.export_csv', record_type='drivers') }}">Drivers <small>Download driver records</small></a>
+            <a class="backup-link" href="{{ url_for('backups.export_csv', record_type='customers') }}">Customers <small>Download customer records</small></a>
+            <a class="backup-link" href="{{ url_for('backups.export_csv', record_type='tripsheets') }}">Trip Sheets <small>Download trip records</small></a>
+            <a class="backup-link" href="{{ url_for('backups.export_csv', record_type='payments') }}">Payments <small>Download payment records</small></a>
+            <a class="backup-link" href="{{ url_for('backups.export_csv', record_type='expenses') }}">Expenses <small>Download expense records</small></a>
+        </div>
+    </section>
+
+    <section class="backup-section">
+        <h2>Database Backup</h2>
+        <p>Create a downloadable copy of your SQLite database. Store the downloaded backup in a safe location.</p>
+        <a class="backup-download" href="{{ url_for('backups.database_backup') }}">Download Database Backup</a>
+    </section>
+</div>
+</main>
+{% endblock %}

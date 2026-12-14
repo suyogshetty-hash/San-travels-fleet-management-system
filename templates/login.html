@@ -1,0 +1,33 @@
+
+{% extends "base.html" %}
+
+{% block title %}Admin Login | SAN TRAVELS{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <h1>SAN TRAVELS</h1>
+        <p>Fleet & Travel Operations Management</p>
+
+        <h2>Administrator Login</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label>Email Address</label>
+            <input type="email" name="email" required>
+
+            <label>Password</label>
+            <input type="password" name="password" required>
+
+            <button type="submit">Continue</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

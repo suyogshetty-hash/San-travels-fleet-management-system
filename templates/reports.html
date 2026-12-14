@@ -1,0 +1,141 @@
+
+{% extends "base.html" %}
+{% block title %}Reports | SAN TRAVELS{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<style>
+.report-page { padding:30px; }
+.report-page h1 { font-size:26px; margin-bottom:6px; }
+.report-subtitle { color:#64748b; margin-bottom:24px; }
+.report-filter { display:flex; gap:12px; flex-wrap:wrap; align-items:end; background:white; padding:18px; border-radius:12px; margin-bottom:22px; }
+.report-filter label { display:flex; flex-direction:column; gap:7px; font-size:13px; font-weight:600; }
+.report-filter input { padding:10px; border:1px solid #dbe1ea; border-radius:7px; }
+.report-filter button { background:#2563eb; color:white; border:0; padding:11px 18px; border-radius:7px; cursor:pointer; }
+.report-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:22px; }
+.report-card { background:white; border-radius:12px; padding:20px; }
+.report-card span { color:#64748b; font-size:13px; }
+.report-card h2 { font-size:25px; margin-top:10px; }
+.report-section { background:white; padding:20px; border-radius:12px; margin-bottom:22px; overflow-x:auto; }
+.report-section h2 { font-size:18px; margin-bottom:15px; }
+.report-table { width:100%; border-collapse:collapse; min-width:600px; }
+.report-table th,.report-table td { text-align:left; padding:11px; border-bottom:1px solid #edf0f5; font-size:13px; }
+.report-table th { background:#f8fafc; color:#64748b; }
+.report-empty { text-align:center !important; color:#64748b; padding:22px !important; }
+@media(max-width:800px) { .report-page { padding:18px; } .report-cards { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set active_page = 'reports' %}
+{% include "_sidebar.html" %}
+
+<main class="main">
+<div class="report-page">
+    <h1>Reports & Analytics</h1>
+    <p class="report-subtitle">Review actual trips, received payments and recorded expenses.</p>
+
+    <form method="GET" class="report-filter">
+        <label>From Date
+            <input type="date" name="start_date" value="{{ start_date }}" required>
+        </label>
+        <label>To Date
+            <input type="date" name="end_date" value="{{ end_date }}" required>
+        </label>
+        <button type="submit">Generate Report</button>
+    </form>
+
+    <div class="report-cards">
+        <div class="report-card">
+            <span>Total Vehicles</span>
+            <h2>{{ total_vehicles }}</h2>
+        </div>
+        <div class="report-card">
+            <span>Total Drivers</span>
+            <h2>{{ total_drivers }}</h2>
+        </div>
+        <div class="report-card">
+            <span>Total Customers</span>
+            <h2>{{ total_customers }}</h2>
+        </div>
+        <div class="report-card">
+            <span>Trips in Period</span>
+            <h2>{{ trips|length }}</h2>
+        </div>
+        <div class="report-card">
+            <span>Completed Trips</span>
+            <h2>{{ completed_trips }}</h2>
+        </div>
+        <div class="report-card">
+            <span>Received Payments</span>
+            <h2>₹{{ "%.2f"|format(received_payments) }}</h2>
+        </div>
+        <div class="report-card">
+            <span>Recorded Expenses</span>
+            <h2>₹{{ "%.2f"|format(total_expenses) }}</h2>
+        </div>
+    </div>
+
+    <section class="report-section">
+        <h2>Trip Report</h2>
+        <table class="report-table">
+            <thead><tr><th>Date</th><th>Vehicle</th><th>Driver</th><th>Customer</th><th>Route</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for trip in trips %}
+                <tr>
+                    <td>{{ trip.trip_date.strftime('%d-%m-%Y') }}</td>
+                    <td>{{ trip.vehicle.vehicle_number }}</td>
+                    <td>{{ trip.driver.full_name }}</td>
+                    <td>{{ trip.customer.full_name }}</td>
+                    <td>{{ trip.starting_location }} → {{ trip.ending_location }}</td>
+                    <td>{{ trip.status }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="report-empty">No trips found for this period.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <section class="report-section">
+        <h2>Payment Report</h2>
+        <table class="report-table">
+            <thead><tr><th>Date</th><th>Customer</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for payment in payments %}
+                <tr>
+                    <td>{{ payment.payment_date.strftime('%d-%m-%Y') }}</td>
+                    <td>{{ payment.customer.full_name }}</td>
+                    <td>{{ payment.payment_method }}</td>
+                    <td>₹{{ "%.2f"|format(payment.amount) }}</td>
+                    <td>{{ payment.status }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="report-empty">No payments found for this period.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <section class="report-section">
+        <h2>Expense Report</h2>
+        <table class="report-table">
+            <thead><tr><th>Date</th><th>Vehicle</th><th>Category</th><th>Vendor</th><th>Amount</th></tr></thead>
+            <tbody>
+                {% for expense in expenses %}
+                <tr>
+                    <td>{{ expense.expense_date.strftime('%d-%m-%Y') }}</td>
+                    <td>{{ expense.vehicle.vehicle_number if expense.vehicle else 'General' }}</td>
+                    <td>{{ expense.category }}</td>
+                    <td>{{ expense.vendor or '—' }}</td>
+                    <td>₹{{ "%.2f"|format(expense.amount) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="report-empty">No expenses found for this period.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+</main>
+{% endblock %}

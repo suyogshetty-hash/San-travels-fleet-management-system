@@ -1,0 +1,259 @@
+
+{% extends "base.html" %}
+
+{% block title %}Drivers | SAN TRAVELS{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+
+<style>
+    .driver-page {
+        max-width: 1500px;
+        margin: 0 auto;
+        padding: 30px 38px 48px;
+    }
+
+    .driver-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+
+    .driver-search {
+        width: min(600px, 100%);
+        padding: 12px 14px;
+        border: 1px solid #e3e7ef;
+        border-radius: 8px;
+        font: inherit;
+    }
+
+    .driver-add {
+        display: inline-block;
+        padding: 12px 18px;
+        border-radius: 8px;
+        background: #315ce8;
+        color: white;
+        text-decoration: none;
+        font-weight: 700;
+    }
+
+    .driver-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .driver-table {
+        width: 100%;
+        min-width: 850px;
+        border-collapse: collapse;
+    }
+
+    .driver-table th,
+    .driver-table td {
+        padding: 14px 16px;
+        text-align: left;
+        border-bottom: 1px solid #edf0f5;
+        white-space: nowrap;
+    }
+
+    .driver-table th {
+        color: #68748a;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: .4px;
+    }
+
+    .driver-status {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 20px;
+        background: #eaf5ee;
+        color: #287348;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .driver-edit {
+        color: #315fca;
+        text-decoration: none;
+        font-weight: 600;
+        margin-right: 10px;
+    }
+
+    .driver-delete {
+        border: 0;
+        background: none;
+        color: #c0392b;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 600;
+    }
+
+    .driver-alert {
+        padding: 12px 15px;
+        margin-bottom: 18px;
+        border-radius: 8px;
+        background: #eef5ff;
+        color: #315fca;
+    }
+
+    @media (max-width: 760px) {
+        .driver-page {
+            padding: 20px 14px 35px;
+        }
+
+        .driver-toolbar {
+            align-items: stretch;
+            flex-direction: column;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% set active_page = 'drivers' %}
+{% include "_sidebar.html" %}
+
+<div class="main">
+
+    <header class="topbar">
+        <div>
+            <div class="eyebrow">SAN TRAVELS / MANAGEMENT</div>
+            <div class="top-title">Driver Management</div>
+        </div>
+
+        <div class="top-right">
+            <span class="live-dot"></span>
+            System Active
+        </div>
+    </header>
+
+    <main class="driver-page">
+
+        <section class="welcome-row">
+            <div>
+                <div class="eyebrow">DRIVER DIRECTORY</div>
+                <h1>Drivers</h1>
+                <p class="muted">Manage your drivers and vehicle assignments.</p>
+            </div>
+
+            <a href="{{ url_for('drivers.add_driver') }}" class="btn primary">
+                + Add Driver
+            </a>
+        </section>
+
+        <div class="driver-toolbar">
+            <input
+                type="text"
+                id="driverSearch"
+                class="driver-search"
+                placeholder="Search by name, phone or licence number..."
+            >
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="driver-alert">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <section class="panel">
+
+            <div class="panel-head">
+                <div>
+                    <h3>Registered Drivers</h3>
+                    <p>Driver details and vehicle assignments</p>
+                </div>
+            </div>
+
+            <div class="driver-table-wrap">
+                <table class="driver-table">
+                    <thead>
+                        <tr>
+                            <th>NAME</th>
+                            <th>PHONE</th>
+                            <th>LICENCE NUMBER</th>
+                            <th>LICENCE EXPIRY</th>
+                            <th>ASSIGNED VEHICLE</th>
+                            <th>STATUS</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="driverTable">
+                        {% for driver in drivers %}
+                        <tr>
+                            <td><b>{{ driver.full_name }}</b></td>
+                            <td>{{ driver.phone_number }}</td>
+                            <td>{{ driver.licence_number }}</td>
+                            <td>
+                                {{ driver.licence_expiry.strftime('%d-%m-%Y') if driver.licence_expiry else '-' }}
+                            </td>
+                            <td>
+                                {{ driver.vehicle.vehicle_number if driver.vehicle else 'Not assigned' }}
+                            </td>
+                            <td>
+                                <span class="driver-status">
+                                    {{ driver.status }}
+                                </span>
+                            </td>
+                            <td>
+                                <a
+                                    class="driver-edit"
+                                    href="{{ url_for('drivers.edit_driver', driver_id=driver.id) }}"
+                                >Edit</a>
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('drivers.delete_driver', driver_id=driver.id) }}"
+                                    style="display:inline;"
+                                    onsubmit="return confirm('Are you sure you want to delete this driver?');"
+                                >
+                                    <input
+                                        type="hidden"
+                                        name="csrf_token"
+                                        value="{{ csrf_token() }}"
+                                    >
+                                    <button type="submit" class="driver-delete">
+                                        Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="empty">
+                                No drivers added yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script>
+const searchBox = document.getElementById("driverSearch");
+
+searchBox.addEventListener("input", function () {
+    const search = this.value.toLowerCase();
+
+    document.querySelectorAll("#driverTable tr").forEach(row => {
+        row.style.display = row.innerText.toLowerCase().includes(search)
+            ? ""
+            : "none";
+    });
+});
+</script>
+
+{% endblock %}

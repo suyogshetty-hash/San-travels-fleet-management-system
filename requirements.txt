@@ -1,0 +1,15 @@
+Flask
+Flask-SQLAlchemy
+Flask-Login
+Flask-WTF
+Flask-Limiter
+Flask-Migrate
+Flask-Bcrypt
+Flask-Mail
+psycopg[binary]
+python-dotenv
+pyotp
+qrcode[pil]
+email-validator
+gunicorn
+cryptography

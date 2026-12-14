@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environments
+venv/
+venv-new/
+venv-old/
+
+# Secrets
+.env
+
+# Database
+instance/*.db
+*.sqlite
+*.sqlite3
+
+# IDE
+.vscode/
+
+# Generated files
+*.log
+authenticator_qr.png

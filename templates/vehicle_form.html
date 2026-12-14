@@ -1,0 +1,142 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if vehicle else 'Add' }} Vehicle | SAN TRAVELS{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <h2>SAN TRAVELS</h2>
+            <span>Fleet Management</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('auth.dashboard') }}">▦ &nbsp; Dashboard</a>
+            <a href="{{ url_for('vehicles.index') }}" class="active">🚘 &nbsp; Vehicles</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <form action="{{ url_for('auth.logout') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="logout-button" type="submit">↪ Logout</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h2>{{ 'Edit Vehicle' if vehicle else 'Add New Vehicle' }}</h2>
+                <p>Enter the vehicle information below.</p>
+            </div>
+        </header>
+
+        <section class="dashboard-content">
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="alert">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <div class="section-card vehicle-form-card">
+
+                <form method="POST">
+
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="vehicle-form-grid">
+
+                        <div>
+                            <label>Vehicle Number *</label>
+                            <input type="text" name="vehicle_number"
+                                value="{{ vehicle.vehicle_number if vehicle else '' }}"
+                                placeholder="KA01AB1234" required>
+                        </div>
+
+                        <div>
+                            <label>Vehicle Type *</label>
+                            <select name="vehicle_type" required>
+                                <option value="">Select type</option>
+                                {% for item in ['Sedan', 'SUV', 'Hatchback', 'Tempo Traveller', 'Mini Bus', 'Bus', 'Other'] %}
+                                <option value="{{ item }}" {% if vehicle and vehicle.vehicle_type == item %}selected{% endif %}>{{ item }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label>Make / Model *</label>
+                            <input type="text" name="make_model"
+                                value="{{ vehicle.make_model if vehicle else '' }}"
+                                placeholder="Toyota Innova Crysta" required>
+                        </div>
+
+                        <div>
+                            <label>Seating Capacity *</label>
+                            <input type="number" name="seating_capacity"
+                                min="1"
+                                value="{{ vehicle.seating_capacity if vehicle else '' }}"
+                                placeholder="7" required>
+                        </div>
+
+                        <div>
+                            <label>Fuel Type *</label>
+                            <select name="fuel_type" required>
+                                <option value="">Select fuel</option>
+                                {% for item in ['Petrol', 'Diesel', 'CNG', 'Electric', 'Hybrid'] %}
+                                <option value="{{ item }}" {% if vehicle and vehicle.fuel_type == item %}selected{% endif %}>{{ item }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label>Availability Status</label>
+                            <select name="status">
+                                {% for item in ['Available', 'On Trip', 'Maintenance', 'Inactive'] %}
+                                <option value="{{ item }}" {% if vehicle and vehicle.status == item %}selected{% endif %}>{{ item }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label>Registration Expiry</label>
+                            <input type="date" name="registration_expiry"
+                                value="{{ vehicle.registration_expiry.isoformat() if vehicle and vehicle.registration_expiry else '' }}">
+                        </div>
+
+                        <div>
+                            <label>Insurance Expiry</label>
+                            <input type="date" name="insurance_expiry"
+                                value="{{ vehicle.insurance_expiry.isoformat() if vehicle and vehicle.insurance_expiry else '' }}">
+                        </div>
+
+                        <div class="full-width">
+                            <label>Notes</label>
+                            <textarea name="notes" rows="4"
+                                placeholder="Additional vehicle information">{{ vehicle.notes if vehicle and vehicle.notes else '' }}</textarea>
+                        </div>
+
+                    </div>
+
+                    <div class="vehicle-form-actions">
+                        <a href="{{ url_for('vehicles.index') }}">Cancel</a>
+                        <button type="submit">
+                            {{ 'Save Changes' if vehicle else 'Add Vehicle' }}
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+{% endblock %}

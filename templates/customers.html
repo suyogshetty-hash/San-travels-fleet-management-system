@@ -1,0 +1,214 @@
+
+{% extends "base.html" %}
+
+{% block title %}Customers | SAN TRAVELS{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+
+<style>
+    .customer-page {
+        width: 100%;
+        max-width: 1500px;
+        margin: 0 auto;
+        padding: 30px 38px;
+    }
+
+    .customer-search {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .customer-search input {
+        flex: 1;
+        min-width: 0;
+        padding: 12px 14px;
+        border: 1px solid #e3e7ef;
+        border-radius: 8px;
+        font: inherit;
+    }
+
+    .customer-search button {
+        border: 0;
+        border-radius: 8px;
+        padding: 0 18px;
+        background: #315ce8;
+        color: white;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .customer-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .customer-actions a {
+        color: #315ce8;
+        text-decoration: none;
+        font-weight: 700;
+    }
+
+    .customer-actions form {
+        margin: 0;
+    }
+
+    .customer-actions button {
+        border: 0;
+        background: transparent;
+        color: #c44b4b;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    @media (max-width: 760px) {
+        .customer-page {
+            padding: 20px 14px;
+        }
+
+        .customer-search {
+            flex-wrap: wrap;
+        }
+
+        .customer-search button {
+            min-height: 42px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% set active_page = 'customers' %}
+
+{% include "_sidebar.html" %}
+
+<div class="main">
+
+    <header class="topbar">
+        <div>
+            <div class="eyebrow">SAN TRAVELS / MANAGEMENT</div>
+            <div class="top-title">Customer Management</div>
+        </div>
+
+        <div class="top-right">
+            <span class="live-dot"></span>
+            System Active
+        </div>
+    </header>
+
+    <main class="customer-page">
+
+        <section class="welcome-row">
+            <div>
+                <div class="eyebrow">CUSTOMER DIRECTORY</div>
+                <h1>Customers</h1>
+                <p class="muted">
+                    Manage individual and corporate customer records.
+                </p>
+            </div>
+
+            <a href="{{ url_for('customers.add_customer') }}" class="btn primary">
+                + Add Customer
+            </a>
+        </section>
+
+        <section class="panel">
+
+            <form method="GET"
+                  action="{{ url_for('customers.list_customers') }}"
+                  class="customer-search">
+
+                <input
+                    type="text"
+                    name="search"
+                    placeholder="Search by name, company, phone or email..."
+                    value="{{ search }}"
+                >
+
+                <button type="submit">Search</button>
+
+            </form>
+
+            <div class="panel-head">
+                <div>
+                    <h3>Customer Records</h3>
+                    <p>{{ customers|length }} customer records found</p>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>CUSTOMER</th>
+                            <th>TYPE</th>
+                            <th>PHONE</th>
+                            <th>EMAIL</th>
+                            <th>COMPANY</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for customer in customers %}
+                        <tr>
+                            <td><b>{{ customer.full_name }}</b></td>
+
+                            <td>
+                                <span class="pill">
+                                    {{ customer.customer_type }}
+                                </span>
+                            </td>
+
+                            <td>{{ customer.phone_number }}</td>
+
+                            <td>{{ customer.email or '—' }}</td>
+
+                            <td>{{ customer.company_name or '—' }}</td>
+
+                            <td>
+                                <div class="customer-actions">
+
+                                    <a href="{{ url_for('customers.edit_customer', customer_id=customer.id) }}">
+                                        Edit
+                                    </a>
+
+                                    <form method="POST"
+                                          action="{{ url_for('customers.delete_customer', customer_id=customer.id) }}"
+                                          onsubmit="return confirm('Are you sure you want to delete this customer?');">
+
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="{{ csrf_token() }}"
+                                        >
+
+                                        <button type="submit">Delete</button>
+                                    </form>
+
+                                </div>
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="empty">
+                                No customers found. Add your first customer.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+{% endblock %}

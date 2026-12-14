@@ -1,0 +1,302 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if payment %}Edit Payment{% else %}Record Payment{% endif %} | SAN TRAVELS
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+
+<style>
+    .payment-form-page {
+        width: 100%;
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 30px 38px;
+    }
+
+    .payment-form-card {
+        background: #fff;
+        border: 1px solid #e8ebf2;
+        border-radius: 12px;
+        padding: 28px;
+        margin-top: 24px;
+    }
+
+    .payment-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .form-group.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .form-group label {
+        font-weight: 700;
+        font-size: 14px;
+        color: #26334b;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 12px 14px;
+        border: 1px solid #dfe4ed;
+        border-radius: 8px;
+        font: inherit;
+        background: #fff;
+    }
+
+    .form-group textarea {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+    .form-buttons {
+        display: flex;
+        gap: 12px;
+        margin-top: 26px;
+    }
+
+    .cancel-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 11px 20px;
+        border-radius: 8px;
+        background: #eef1f6;
+        color: #344054;
+        text-decoration: none;
+        font-weight: 700;
+    }
+
+    .form-note {
+        color: #7a8497;
+        font-size: 12px;
+    }
+
+    @media (max-width: 760px) {
+        .payment-form-page {
+            padding: 20px 14px;
+        }
+
+        .payment-form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .payment-form-card {
+            padding: 20px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% set active_page = 'payments' %}
+
+{% include "_sidebar.html" %}
+
+<div class="main">
+
+    <header class="topbar">
+        <div>
+            <div class="eyebrow">SAN TRAVELS / OPERATIONS</div>
+            <div class="top-title">
+                {% if payment %}Edit Payment{% else %}Record Payment{% endif %}
+            </div>
+        </div>
+
+        <div class="top-right">
+            <span class="live-dot"></span>
+            System Active
+        </div>
+    </header>
+
+    <main class="payment-form-page">
+
+        <section class="welcome-row">
+            <div>
+                <div class="eyebrow">PAYMENT MANAGEMENT</div>
+                <h1>
+                    {% if payment %}Edit Payment{% else %}New Payment{% endif %}
+                </h1>
+                <p class="muted">
+                    Enter the customer payment details below.
+                </p>
+            </div>
+        </section>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="payment-form-card">
+
+            <form method="POST">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="payment-form-grid">
+
+                    <div class="form-group full-width">
+                        <label for="customer_id">Customer *</label>
+
+                        <select id="customer_id" name="customer_id" required>
+                            <option value="">Select Customer</option>
+
+                            {% for customer in customers %}
+                            <option value="{{ customer.id }}"
+                                {% if payment and payment.customer_id == customer.id %}
+                                    selected
+                                {% endif %}>
+                                {{ customer.full_name }}
+                                {% if customer.company_name %}
+                                    — {{ customer.company_name }}
+                                {% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+
+                        {% if not customers %}
+                            <span class="form-note">
+                                No customers available. Add a customer before recording a payment.
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="amount">Payment Amount (₹) *</label>
+
+                        <input
+                            type="number"
+                            id="amount"
+                            name="amount"
+                            min="0.01"
+                            step="0.01"
+                            placeholder="Enter amount"
+                            value="{{ payment.amount if payment else '' }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="payment_date">Payment Date *</label>
+
+                        <input
+                            type="date"
+                            id="payment_date"
+                            name="payment_date"
+                            value="{{ payment.payment_date.strftime('%Y-%m-%d') if payment else '' }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="payment_method">Payment Method *</label>
+
+                        <select id="payment_method"
+                                name="payment_method"
+                                required>
+
+                            <option value="">Select Method</option>
+
+                            {% for method in payment_methods %}
+                            <option value="{{ method }}"
+                                {% if payment and payment.payment_method == method %}
+                                    selected
+                                {% endif %}>
+                                {{ method }}
+                            </option>
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="status">Payment Status *</label>
+
+                        <select id="status" name="status" required>
+
+                            {% for status in payment_statuses %}
+                            <option value="{{ status }}"
+                                {% if payment and payment.status == status %}
+                                    selected
+                                {% elif not payment and status == 'Received' %}
+                                    selected
+                                {% endif %}>
+                                {{ status }}
+                            </option>
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="transaction_reference">
+                            Transaction Reference
+                        </label>
+
+                        <input
+                            type="text"
+                            id="transaction_reference"
+                            name="transaction_reference"
+                            maxlength="120"
+                            placeholder="Enter transaction ID or reference number"
+                            value="{{ payment.transaction_reference or '' if payment else '' }}"
+                        >
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="notes">Notes</label>
+
+                        <textarea
+                            id="notes"
+                            name="notes"
+                            placeholder="Additional payment details..."
+                        >{{ payment.notes or '' if payment else '' }}</textarea>
+                    </div>
+
+                </div>
+
+                <div class="form-buttons">
+
+                    <button type="submit" class="btn primary"
+                        {% if not customers %}disabled{% endif %}>
+                        {% if payment %}Update Payment{% else %}Save Payment{% endif %}
+                    </button>
+
+                    <a href="{{ url_for('payments.list_payments') }}"
+                       class="cancel-btn">
+                        Cancel
+                    </a>
+
+                </div>
+
+            </form>
+
+        </section>
+
+    </main>
+
+</div>
+
+{% endblock %}

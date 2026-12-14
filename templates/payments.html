@@ -1,0 +1,272 @@
+
+{% extends "base.html" %}
+
+{% block title %}Payments | SAN TRAVELS{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+
+<style>
+    .payments-page {
+        width: 100%;
+        max-width: 1500px;
+        margin: 0 auto;
+        padding: 30px 38px;
+    }
+
+    .payment-search {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .payment-search input {
+        flex: 1;
+        min-width: 0;
+        padding: 12px 14px;
+        border: 1px solid #e3e7ef;
+        border-radius: 8px;
+        font: inherit;
+    }
+
+    .payment-search button {
+        border: 0;
+        border-radius: 8px;
+        padding: 0 18px;
+        background: #315ce8;
+        color: white;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .payment-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .payment-actions a {
+        color: #315ce8;
+        text-decoration: none;
+        font-weight: 700;
+    }
+
+    .payment-actions form {
+        margin: 0;
+    }
+
+    .payment-actions button {
+        border: 0;
+        background: transparent;
+        color: #c44b4b;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .payment-amount {
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .payment-status {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .status-received {
+        background: #e5f7ed;
+        color: #16834a;
+    }
+
+    .status-pending {
+        background: #fff3d9;
+        color: #a56b00;
+    }
+
+    .status-failed {
+        background: #fde8e8;
+        color: #c03939;
+    }
+
+    @media (max-width: 760px) {
+        .payments-page {
+            padding: 20px 14px;
+        }
+
+        .payment-search {
+            flex-wrap: wrap;
+        }
+
+        .payment-search button {
+            min-height: 42px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% set active_page = 'payments' %}
+
+{% include "_sidebar.html" %}
+
+<div class="main">
+
+    <header class="topbar">
+        <div>
+            <div class="eyebrow">SAN TRAVELS / OPERATIONS</div>
+            <div class="top-title">Payment Management</div>
+        </div>
+
+        <div class="top-right">
+            <span class="live-dot"></span>
+            System Active
+        </div>
+    </header>
+
+    <main class="payments-page">
+
+        <section class="welcome-row">
+            <div>
+                <div class="eyebrow">FINANCIAL MANAGEMENT</div>
+                <h1>Payments</h1>
+                <p class="muted">
+                    Record and manage customer payments.
+                </p>
+            </div>
+
+            <a href="{{ url_for('payments.add_payment') }}"
+               class="btn primary">
+                + Record Payment
+            </a>
+        </section>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="panel">
+
+            <form method="GET"
+                  action="{{ url_for('payments.list_payments') }}"
+                  class="payment-search">
+
+                <input
+                    type="text"
+                    name="search"
+                    placeholder="Search by customer, company, transaction reference or method..."
+                    value="{{ search }}"
+                >
+
+                <button type="submit">Search</button>
+            </form>
+
+            <div class="panel-head">
+                <div>
+                    <h3>Payment Records</h3>
+                    <p>{{ payments|length }} payment records found</p>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>CUSTOMER</th>
+                            <th>DATE</th>
+                            <th>METHOD</th>
+                            <th>REFERENCE</th>
+                            <th>AMOUNT</th>
+                            <th>STATUS</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for payment in payments %}
+                        <tr>
+                            <td>
+                                <b>{{ payment.customer.full_name }}</b>
+                            </td>
+
+                            <td>
+                                {{ payment.payment_date.strftime('%d-%m-%Y') }}
+                            </td>
+
+                            <td>{{ payment.payment_method }}</td>
+
+                            <td>
+                                {{ payment.transaction_reference or '—' }}
+                            </td>
+
+                            <td class="payment-amount">
+                                ₹{{ "%.2f"|format(payment.amount) }}
+                            </td>
+
+                            <td>
+                                <span class="payment-status
+                                    {% if payment.status == 'Received' %}
+                                        status-received
+                                    {% elif payment.status == 'Pending' %}
+                                        status-pending
+                                    {% else %}
+                                        status-failed
+                                    {% endif %}">
+                                    {{ payment.status }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <div class="payment-actions">
+
+                                    <a href="{{ url_for('payments.edit_payment', payment_id=payment.id) }}">
+                                        Edit
+                                    </a>
+
+                                    <form method="POST"
+                                          action="{{ url_for('payments.delete_payment', payment_id=payment.id) }}"
+                                          onsubmit="return confirm('Are you sure you want to delete this payment record?');">
+
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="{{ csrf_token() }}"
+                                        >
+
+                                        <button type="submit">
+                                            Delete
+                                        </button>
+                                    </form>
+
+                                </div>
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="empty">
+                                No payment records found. Record your first payment.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+{% endblock %}

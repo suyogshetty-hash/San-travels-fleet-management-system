@@ -1,0 +1,332 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if tripsheet %}Edit Trip Sheet{% else %}Add Trip Sheet{% endif %} | SAN TRAVELS
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+
+<style>
+    .trip-form-page {
+        padding: 30px;
+        max-width: 1150px;
+    }
+
+    .trip-form-header {
+        margin-bottom: 25px;
+    }
+
+    .trip-form-header h1 {
+        font-size: 26px;
+        margin-bottom: 6px;
+    }
+
+    .trip-form-header p {
+        color: #64748b;
+    }
+
+    .trip-form-card {
+        background: white;
+        padding: 28px;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+    }
+
+    .trip-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+    }
+
+    .trip-form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .trip-form-group.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .trip-form-group label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #334155;
+    }
+
+    .trip-form-group input,
+    .trip-form-group select,
+    .trip-form-group textarea {
+        width: 100%;
+        padding: 11px 13px;
+        border: 1px solid #dbe1ea;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: inherit;
+        background: white;
+    }
+
+    .trip-form-group textarea {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+    .trip-form-group input:focus,
+    .trip-form-group select:focus,
+    .trip-form-group textarea:focus {
+        outline: none;
+        border-color: #2563eb;
+    }
+
+    .trip-form-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 25px;
+    }
+
+    .trip-save-btn,
+    .trip-cancel-btn {
+        padding: 11px 20px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+    }
+
+    .trip-save-btn {
+        background: #2563eb;
+        color: white;
+        border: none;
+    }
+
+    .trip-cancel-btn {
+        background: #f1f5f9;
+        color: #334155;
+    }
+
+    .trip-form-alert {
+        padding: 12px 15px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    @media (max-width: 760px) {
+        .trip-form-page {
+            padding: 18px;
+        }
+
+        .trip-form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .trip-form-group.full-width {
+            grid-column: auto;
+        }
+
+        .trip-form-card {
+            padding: 18px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% set active_page = 'tripsheets' %}
+
+{% include "_sidebar.html" %}
+
+<main class="main">
+    <div class="trip-form-page">
+
+        <div class="trip-form-header">
+            <h1>
+                {% if tripsheet %}
+                    Edit Trip Sheet
+                {% else %}
+                    Add Trip Sheet
+                {% endif %}
+            </h1>
+
+            <p>Enter the vehicle, driver, customer and trip details.</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="trip-form-alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="trip-form-card">
+
+            <form method="POST">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="trip-form-grid">
+
+                    <div class="trip-form-group">
+                        <label for="vehicle_id">Vehicle *</label>
+
+                        <select name="vehicle_id" id="vehicle_id" required>
+                            <option value="">Select Vehicle</option>
+
+                            {% for vehicle in vehicles %}
+                            <option value="{{ vehicle.id }}"
+                                {% if tripsheet and tripsheet.vehicle_id == vehicle.id %}selected{% endif %}>
+                                {{ vehicle.vehicle_number }} - {{ vehicle.make_model }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="trip-form-group">
+                        <label for="driver_id">Driver *</label>
+
+                        <select name="driver_id" id="driver_id" required>
+                            <option value="">Select Driver</option>
+
+                            {% for driver in drivers %}
+                            <option value="{{ driver.id }}"
+                                {% if tripsheet and tripsheet.driver_id == driver.id %}selected{% endif %}>
+                                {{ driver.full_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="trip-form-group">
+                        <label for="customer_id">Customer *</label>
+
+                        <select name="customer_id" id="customer_id" required>
+                            <option value="">Select Customer</option>
+
+                            {% for customer in customers %}
+                            <option value="{{ customer.id }}"
+                                {% if tripsheet and tripsheet.customer_id == customer.id %}selected{% endif %}>
+                                {{ customer.full_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="trip-form-group">
+                        <label for="trip_date">Trip Date *</label>
+
+                        <input type="date"
+                               name="trip_date"
+                               id="trip_date"
+                               value="{{ tripsheet.trip_date.isoformat() if tripsheet else '' }}"
+                               required>
+                    </div>
+
+                    <div class="trip-form-group">
+                        <label for="starting_location">Starting Location *</label>
+
+                        <input type="text"
+                               name="starting_location"
+                               id="starting_location"
+                               value="{{ tripsheet.starting_location if tripsheet else '' }}"
+                               placeholder="Enter starting location"
+                               maxlength="200"
+                               required>
+                    </div>
+
+                    <div class="trip-form-group">
+                        <label for="ending_location">Ending Location *</label>
+
+                        <input type="text"
+                               name="ending_location"
+                               id="ending_location"
+                               value="{{ tripsheet.ending_location if tripsheet else '' }}"
+                               placeholder="Enter destination"
+                               maxlength="200"
+                               required>
+                    </div>
+
+                    <div class="trip-form-group">
+                        <label for="start_odometer">Starting Odometer (km) *</label>
+
+                        <input type="number"
+                               name="start_odometer"
+                               id="start_odometer"
+                               step="0.01"
+                               min="0"
+                               value="{{ tripsheet.start_odometer if tripsheet else '' }}"
+                               placeholder="Example: 12500"
+                               required>
+                    </div>
+
+                    <div class="trip-form-group">
+                        <label for="end_odometer">Ending Odometer (km)</label>
+
+                        <input type="number"
+                               name="end_odometer"
+                               id="end_odometer"
+                               step="0.01"
+                               min="0"
+                               value="{{ tripsheet.end_odometer if tripsheet and tripsheet.end_odometer is not none else '' }}"
+                               placeholder="Leave blank until trip ends">
+                    </div>
+
+                    <div class="trip-form-group">
+                        <label for="status">Trip Status *</label>
+
+                        <select name="status" id="status" required>
+                            {% for status in trip_statuses %}
+                            <option value="{{ status }}"
+                                {% if tripsheet and tripsheet.status == status %}selected
+                                {% elif not tripsheet and status == 'Planned' %}selected
+                                {% endif %}>
+                                {{ status }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="trip-form-group full-width">
+                        <label for="notes">Additional Notes</label>
+
+                        <textarea name="notes"
+                                  id="notes"
+                                  placeholder="Enter any additional trip information">{{ tripsheet.notes if tripsheet and tripsheet.notes else '' }}</textarea>
+                    </div>
+
+                </div>
+
+                <div class="trip-form-actions">
+
+                    <button type="submit" class="trip-save-btn">
+                        {% if tripsheet %}
+                            Update Trip Sheet
+                        {% else %}
+                            Save Trip Sheet
+                        {% endif %}
+                    </button>
+
+                    <a href="{{ url_for('tripsheets.list_tripsheets') }}"
+                       class="trip-cancel-btn">
+                        Cancel
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</main>
+
+{% endblock %}

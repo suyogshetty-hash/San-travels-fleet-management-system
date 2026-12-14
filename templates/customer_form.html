@@ -1,0 +1,339 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+{% if customer %}Edit Customer{% else %}Add Customer{% endif %} | SAN TRAVELS
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+
+<style>
+    .customer-form-page {
+        max-width: 1000px;
+        margin: auto;
+        padding: 30px 38px;
+    }
+
+    .form-panel {
+        background: white;
+        border: 1px solid #eaedf4;
+        border-radius: 13px;
+        padding: 28px;
+        box-shadow: 0 8px 28px rgba(23, 35, 62, .045);
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .form-group.full {
+        grid-column: span 2;
+    }
+
+    .form-group label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #46536c;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #e3e7ef;
+        border-radius: 8px;
+        font: 13px 'DM Sans', sans-serif;
+        color: #17233e;
+        background: white;
+    }
+
+    .form-group textarea {
+        min-height: 85px;
+        resize: vertical;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: #315ce8;
+        box-shadow: 0 0 0 3px #315ce815;
+    }
+
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        margin-top: 25px;
+        padding-top: 20px;
+        border-top: 1px solid #edf0f6;
+    }
+
+    .btn.secondary {
+        background: #f0f2f7;
+        color: #46536c;
+    }
+
+    @media (max-width: 650px) {
+        .customer-form-page {
+            padding: 20px 14px;
+        }
+
+        .form-panel {
+            padding: 18px;
+        }
+
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .form-group.full {
+            grid-column: span 1;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="sidebar">
+
+    <a href="{{ url_for('auth.dashboard') }}" class="brand">
+        <span class="brand-mark">ST</span>
+        <span>
+            SAN TRAVELS
+            <small>FLEET MANAGEMENT</small>
+        </span>
+    </a>
+
+    <div class="nav-label">MAIN MENU</div>
+
+    <nav>
+        <a href="{{ url_for('auth.dashboard') }}" class="nav-link">
+            <span>▦</span><span>Dashboard</span>
+        </a>
+
+        <a href="{{ url_for('vehicles.index') }}" class="nav-link">
+            <span>▣</span><span>Vehicles</span>
+        </a>
+
+        <a href="{{ url_for('drivers.list_drivers') }}" class="nav-link">
+            <span>♙</span><span>Drivers</span>
+        </a>
+
+        <a href="{{ url_for('customers.list_customers') }}" class="nav-link">
+            <span>♧</span><span>Customers</span>
+        </a>
+    </nav>
+
+    <div class="nav-label">OPERATIONS</div>
+
+    <nav>
+        <a href="#" class="nav-link"><span>▤</span><span>Trip Sheets</span></a>
+        <a href="#" class="nav-link"><span>₹</span><span>Expenses</span></a>
+        <a href="#" class="nav-link"><span>▧</span><span>Reports</span></a>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <div class="user-chip">
+            <div class="avatar">A</div>
+            <div>
+                <b>Administrator</b>
+                <small>{{ current_user.email }}</small>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="logout">↪ &nbsp; Log out</button>
+        </form>
+    </div>
+
+</div>
+
+
+<div class="main">
+
+    <header class="topbar">
+        <div>
+            <div class="eyebrow">SAN TRAVELS / MANAGEMENT</div>
+            <div class="top-title">
+                {% if customer %}Edit Customer{% else %}Add Customer{% endif %}
+            </div>
+        </div>
+
+        <div class="top-right">
+            <span class="live-dot"></span>
+            System Active
+        </div>
+    </header>
+
+
+    <main class="customer-form-page">
+
+        <section class="welcome-row">
+            <div>
+                <div class="eyebrow">CUSTOMER DIRECTORY</div>
+                <h1>
+                    {% if customer %}Update Customer{% else %}New Customer{% endif %}
+                </h1>
+                <p class="muted">
+                    Enter the customer details below.
+                </p>
+            </div>
+        </section>
+
+
+        <section class="form-panel">
+
+            <form method="POST">
+
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label for="customer_type">Customer Type *</label>
+
+                        <select id="customer_type" name="customer_type" required>
+                            <option value="Individual"
+                                {% if customer and customer.customer_type == 'Individual' %}selected{% endif %}>
+                                Individual
+                            </option>
+
+                            <option value="Corporate"
+                                {% if customer and customer.customer_type == 'Corporate' %}selected{% endif %}>
+                                Corporate
+                            </option>
+                        </select>
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="full_name">Contact Person / Customer Name *</label>
+
+                        <input
+                            type="text"
+                            id="full_name"
+                            name="full_name"
+                            value="{{ customer.full_name if customer else '' }}"
+                            placeholder="Enter customer name"
+                            maxlength="120"
+                            required
+                        >
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="company_name">Company Name</label>
+
+                        <input
+                            type="text"
+                            id="company_name"
+                            name="company_name"
+                            value="{{ customer.company_name if customer else '' }}"
+                            placeholder="Enter company name"
+                            maxlength="150"
+                        >
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="phone_number">Phone Number *</label>
+
+                        <input
+                            type="tel"
+                            id="phone_number"
+                            name="phone_number"
+                            value="{{ customer.phone_number if customer else '' }}"
+                            placeholder="Enter phone number"
+                            maxlength="20"
+                            required
+                        >
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="email">Email Address</label>
+
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            value="{{ customer.email if customer else '' }}"
+                            placeholder="Enter email address"
+                            maxlength="120"
+                        >
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="gst_number">GST Number</label>
+
+                        <input
+                            type="text"
+                            id="gst_number"
+                            name="gst_number"
+                            value="{{ customer.gst_number if customer else '' }}"
+                            placeholder="Enter GST number"
+                            maxlength="20"
+                        >
+                    </div>
+
+
+                    <div class="form-group full">
+                        <label for="address">Address</label>
+
+                        <textarea
+                            id="address"
+                            name="address"
+                            placeholder="Enter customer address"
+                        >{{ customer.address if customer else '' }}</textarea>
+                    </div>
+
+
+                    <div class="form-group full">
+                        <label for="notes">Additional Notes</label>
+
+                        <textarea
+                            id="notes"
+                            name="notes"
+                            placeholder="Any additional information..."
+                        >{{ customer.notes if customer else '' }}</textarea>
+                    </div>
+
+                </div>
+
+
+                <div class="form-actions">
+
+                    <a href="{{ url_for('customers.list_customers') }}"
+                       class="btn secondary">
+                        Cancel
+                    </a>
+
+                    <button type="submit" class="btn primary">
+                        {% if customer %}Update Customer{% else %}Save Customer{% endif %}
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+    </main>
+
+</div>
+
+{% endblock %}
